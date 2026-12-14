@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ridgeline: Offline Ride UI (Nature)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#f3eee2;--surf:#fbf8f1;--surf2:#efe9d9;--line:#ddd5bd;--txt:#262a21;--mut:#6f6f5f;--acc:#4a6b52;--acc2:#c07a24;--warn:#b0502a;--map:#ece6d3;--onacc:#fff;--wood:#d6d1ab;--water:#a9c6c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14130f;--surf:#1e1c16;--surf2:#2a2720;--line:#3d392e;--txt:#efeadb;--mut:#a9a290;--acc:#9cc4a0;--acc2:#e9b458;--warn:#ee8a5a;--map:#1a1913;--onacc:#14130f;--wood:#3a3a2b;--water:#2f4a4a}}
+:root[data-theme="dark"]{--bg:#14130f;--surf:#1e1c16;--surf2:#2a2720;--line:#3d392e;--txt:#efeadb;--mut:#a9a290;--acc:#9cc4a0;--acc2:#e9b458;--warn:#ee8a5a;--map:#1a1913;--onacc:#14130f;--wood:#3a3a2b;--water:#2f4a4a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Manrope,"Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 12px 28px}
+h1{font:700 22px Manrope,"Segoe UI",system-ui,sans-serif;margin:0;color:var(--acc)}
+h1 span{color:var(--mut);font:500 13px Manrope,"Segoe UI",system-ui,sans-serif;margin-left:8px}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:100%}
+nav button{background:var(--surf);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:600 12px Manrope,"Segoe UI",system-ui,sans-serif;cursor:pointer}
+nav button.on{color:var(--onacc);background:var(--acc);border-color:var(--acc)}
+.phone{width:340px;max-width:100%;height:680px;border-radius:38px;background:var(--surf);border:1px solid var(--line);position:relative;overflow:hidden;box-shadow:0 18px 44px rgba(40,50,30,.22)}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;animation:in .4s ease}
+.scr.on{display:flex}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.status{display:flex;justify-content:space-between;padding:14px 22px 0;font-size:11px;color:var(--mut);font-weight:700;position:relative;z-index:3}
+.map{position:absolute;inset:0;z-index:0}
+.map svg{width:100%;height:100%}
+.top{position:relative;z-index:2}
+.sheet{position:relative;z-index:2;margin-top:auto;background:var(--surf);border-radius:28px 28px 0 0;padding:18px 18px 20px;box-shadow:0 -10px 30px rgba(40,50,30,.15)}
+.sheet:before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--line);margin:-6px auto 12px}
+.h2{font:700 22px Manrope,"Segoe UI",system-ui,sans-serif;margin:0 0 2px}
+.sub{font-size:12px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--surf2);border-radius:16px;padding:10px 12px}
+.stat b{display:block;font:700 20px Manrope,"Segoe UI",system-ui,sans-serif}
+.stat span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--surf2);margin:0 6px 6px 0}
+.chip.w{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--surf))}
+.chip.a{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--surf))}
+.btn{width:100%;border:0;border-radius:20px;padding:17px;font:700 15px Manrope,"Segoe UI",system-ui,sans-serif;cursor:pointer;color:var(--onacc);background:var(--acc);margin-top:10px;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 35%,transparent)}
+.btn.g{background:var(--surf2);color:var(--txt);box-shadow:none}
+.btn.r{background:var(--warn);color:#fff;box-shadow:none}
+.banner{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--warn);border-radius:16px;padding:10px 12px;margin-bottom:6px;cursor:pointer;background:color-mix(in srgb,var(--warn) 12%,var(--surf))}
+.hero{padding:16px 22px 0;text-align:center;position:relative;z-index:2}
+.ring{width:190px;height:190px;margin:22px auto 10px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c b{font:700 42px Manrope,"Segoe UI",system-ui,sans-serif;color:var(--acc)}
+.list{padding:0 18px;display:flex;flex-direction:column;gap:7px;position:relative;z-index:2}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--surf2);border-radius:16px;font-size:13px;font-weight:500}
+.row i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--onacc)}
+.row.done i{background:var(--acc);border-color:var(--acc)}
+.row.act i{border-color:var(--acc2);animation:pulse 1.2s infinite}
+.row em{margin-left:auto;font-style:normal;color:var(--mut);font-size:11px;font-weight:700}
+@keyframes pulse{50%{transform:scale(1.2)}}
+.badge{margin:22px auto 8px;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:54px;background:color-mix(in srgb,var(--acc) 14%,var(--surf));border:3px solid var(--acc);position:relative;z-index:2}
+.badge:after{content:"\2713";position:absolute;right:-2px;bottom:-2px;width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--onacc);font-size:20px;display:grid;place-items:center;font-weight:700}
+.center{text-align:center;position:relative;z-index:2}
+.maneuver{margin:8px 14px;background:var(--surf);border-radius:22px;padding:12px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 22px rgba(40,50,30,.2)}
+.maneuver .ar{font-size:38px;color:var(--acc)}
+.maneuver b{font:700 28px Manrope,"Segoe UI",system-ui,sans-serif;display:block}
+.pill{position:absolute;z-index:3;right:16px;top:112px;font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--surf);color:var(--acc);box-shadow:0 4px 12px rgba(40,50,30,.15)}
+.hud{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.hud .stat b{font-size:26px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two .btn{margin:0;padding:18px 8px}
+.plan{border:2px solid transparent;border-radius:20px;padding:14px;margin-bottom:10px;background:var(--surf2);cursor:pointer}
+.plan.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--surf))}
+.plan b{font:700 17px Manrope,"Segoe UI",system-ui,sans-serif}.plan .p{float:right;font:700 20px Manrope,"Segoe UI",system-ui,sans-serif;color:var(--acc)}
+.note{font-size:11px;color:var(--mut);text-align:center;max-width:340px}
+.ridge{position:absolute;left:0;right:0;bottom:0;height:150px;z-index:0;opacity:.9}
+.chip[onclick],.plan{cursor:pointer}
+.tag{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:999px;background:var(--acc2);color:var(--onacc);margin-left:6px;vertical-align:middle}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:9;max-width:290px;background:var(--txt);color:var(--bg);font-size:12px;font-weight:700;padding:9px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;text-align:center}
+.toast.on{opacity:1}
+.chip.on{color:var(--onacc);background:var(--acc)}
+@media (prefers-reduced-motion:reduce){.scr,.row.act i{animation:none}.toast{transition:none}}
+body{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}.h2,h1,.plan b,.plan .p{letter-spacing:-.02em;font-weight:800}.stat b,.maneuver b,.ring .c b{font-weight:800;letter-spacing:-.02em}</style>
+</head>
+<body>
+<h1>Ridgeline<span>offline rides, in nature</span></h1>
+<nav id="nav"></nav>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="map" viewBox="0 0 340 680" preserveAspectRatio="xMidYMid slice">
+<rect width="340" height="680" fill="var(--map)"/>
+<g fill="var(--wood)" opacity=".85"><ellipse cx="280" cy="140" rx="70" ry="46"/><ellipse cx="60" cy="230" rx="58" ry="40"/><ellipse cx="270" cy="410" rx="64" ry="50"/><ellipse cx="50" cy="500" rx="60" ry="44"/><ellipse cx="200" cy="620" rx="80" ry="40"/></g>
+<g fill="none" stroke="var(--line)" stroke-width="1.2" opacity=".9">
+<path d="M-10 90C60 60 120 110 190 80S300 40 350 70"/><path d="M-10 130C70 100 130 150 195 120S300 84 350 108"/>
+<path d="M-10 330C50 300 110 340 170 310S290 290 350 320"/><path d="M-10 366C60 336 120 380 180 348S290 330 350 356"/>
+<path d="M-10 570C70 540 130 590 200 560S300 540 350 566"/><path d="M-10 604C70 574 130 622 205 592S300 574 350 598"/></g>
+<path d="M-10 250C60 270 100 340 180 380S300 470 350 470" fill="none" stroke="var(--water)" stroke-width="9" stroke-linecap="round"/>
+<g fill="var(--acc)" opacity=".4"><path d="M40 210l7 14h-14zM75 200l7 14h-14zM250 120l7 14h-14zM300 150l7 14h-14zM245 400l7 14h-14zM290 430l7 14h-14zM40 490l7 14h-14zM75 515l7 14h-14z"/></g>
+<path d="M30 650C90 570 60 490 140 460S250 410 210 340S110 280 190 210S290 160 320 100" fill="none" stroke="var(--surf)" stroke-width="9" stroke-linecap="round"/>
+<path d="M30 650C90 570 60 490 140 460S250 410 210 340S110 280 190 210S290 160 320 100" fill="none" stroke="var(--acc2)" stroke-width="4.5" stroke-linecap="round"/>
+<circle cx="30" cy="650" r="7" fill="var(--acc)" stroke="var(--surf)" stroke-width="2.5"/><circle cx="320" cy="100" r="7" fill="var(--warn)" stroke="var(--surf)" stroke-width="2.5"/>
+</symbol>
+<symbol id="ridge" viewBox="0 0 340 150" preserveAspectRatio="none">
+<path d="M0 90C40 50 70 60 110 85S200 40 250 70S310 60 340 50V150H0z" fill="var(--wood)" opacity=".55"/>
+<path d="M0 115C50 85 90 100 140 110S240 80 340 105V150H0z" fill="var(--acc2)" opacity=".22"/></symbol>
+</defs></svg>
+
+<div class="phone">
+
+<section class="scr on" data-s="0">
+<div class="map"><svg><use href="#map"/></svg></div>
+<div class="status top"><span>09:41</span><span>5G &middot; 84%</span></div>
+<div class="sheet">
+<p class="h2">&#127807; Nilambur &rarr; Gudalur Ghat Loop</p>
+<p class="sub">Curvy &middot; Forest reserve &middot; 2 hill passes</p>
+<div class="stats"><div class="stat"><b>128</b><span>km</span></div><div class="stat"><b>2,340</b><span>m climb</span></div><div class="stat"><b>3:10</b><span>ride time</span></div></div>
+<div><span class="chip a">&#127811; Pack 34 MB</span><span class="chip w">&#9981; Fuel gap 62 km</span></div>
+<div class="banner" onclick="show(4)">&#9968;<span>Crosses into <b>Nilgiris region</b>. Offline navigation needs unlock. Tap to view. <span class="tag">Phase 2</span></span></div>
+<button class="btn" onclick="show(1)">Get route ready</button>
+</div>
+</section>
+
+<section class="scr" data-s="1">
+<svg class="ridge"><use href="#ridge"/></svg>
+<div class="status"><span>09:42</span><span>Wi-Fi &middot; 84%</span></div>
+<div class="hero"><p class="h2">Packing your trail</p><p class="sub">Resumable &middot; safe to leave the app</p></div>
+<div class="ring"><svg width="190" height="190" viewBox="0 0 190 190"><circle cx="95" cy="95" r="84" fill="none" stroke="var(--line)" stroke-width="11"/><circle id="arc" cx="95" cy="95" r="84" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="528" stroke-dashoffset="528"/></svg><div class="c"><b id="pct">0%</b><span class="sub" id="mb">0 / 34 MB</span></div></div>
+<div class="list" id="dl"></div>
+<div style="margin-top:auto;padding:18px;position:relative;z-index:2"><button class="btn g" onclick="show(0)">Continue in background</button></div>
+</section>
+
+<section class="scr" data-s="2">
+<svg class="ridge"><use href="#ridge"/></svg>
+<div class="status"><span>09:43</span><span>Wi-Fi &middot; 84%</span></div>
+<div class="badge">&#127807;</div>
+<div class="center"><p class="h2" style="color:var(--acc)">Offline ready</p><p class="sub">100% of route tiles verified &middot; downloaded today</p></div>
+<div class="list" style="margin-top:14px">
+<div class="row done"><i>&#10003;</i>Map corridor<em>26 MB</em></div>
+<div class="row done"><i>&#10003;</i>Routing &amp; rejoin slice<em>6 MB</em></div>
+<div class="row done"><i>&#10003;</i>Fuel, food &amp; medical stops<em>2 MB &middot; 142</em></div>
+<div class="row done"><i>&#10003;</i>Voice guidance<em>installed</em></div>
+<div class="row done"><i>&#10003;</i>Ride license<em id="lic">60 days</em></div>
+</div>
+<div style="margin-top:auto;padding:18px;position:relative;z-index:2"><span class="chip" id="keep" onclick="keep(this)">&#128204; Keep this route</span><span class="chip" onclick="toast('Group sharing is a Phase 3 preview')">&#128101; Share with group <span class="tag">Phase 3</span></span><button class="btn" onclick="show(3)">Start ride</button></div>
+</section>
+
+<section class="scr" data-s="3">
+<div class="map"><svg><use href="#map"/></svg></div>
+<div class="status"><span>11:26</span><span>No signal &middot; 61%</span></div>
+<div class="maneuver top" style="margin-top:12px"><span class="ar">&#8598;</span><div><b>450 m</b><span class="sub">Left onto Ghat Road</span></div></div>
+<div class="pill">&#127811; Offline &middot; all good</div>
+<div style="position:absolute;z-index:2;left:50%;top:44%;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--acc);border:3px solid var(--surf);box-shadow:0 0 0 9px color-mix(in srgb,var(--acc) 25%,transparent)"></div>
+<div class="sheet">
+<span class="chip w">&#9981; Next fuel 18 km &middot; Gudalur</span>
+<div class="hud"><div class="stat"><b>42</b><span>km/h</span></div><div class="stat"><b>61</b><span>km left</span></div><div class="stat"><b>13:04</b><span>ETA</span></div></div>
+<div class="two"><button class="btn g" onclick="toast('Rejoining route: nearest point ahead')">&#8630; Rejoin route</button><button class="btn r" onclick="toast('SOS is a Phase 3 preview')">SOS <span class="tag">Phase 3</span></button></div>
+</div>
+</section>
+
+<section class="scr" data-s="4">
+<svg class="ridge"><use href="#ridge"/></svg>
+<div class="status"><span>09:41</span><span>Wi-Fi &middot; 84%</span></div>
+<div class="hero" style="text-align:left"><p class="h2">&#9968; Unlock Nilgiris</p><p class="sub">Unlock now at home. Never asked mid-ride. Planning stays free.</p></div>
+<div style="padding:14px 18px;position:relative;z-index:2">
+<div class="plan" data-d="1 day" onclick="pick(this)"><span class="p">&#8377;49</span><b>Day pass</b><div class="sub">24 hours &middot; this region</div></div>
+<div class="plan sel" data-d="7 days" onclick="pick(this)"><span class="p">&#8377;129</span><b>Trip pass</b><div class="sub">7 days &middot; this region &middot; best for tours</div></div>
+<div class="plan" data-d="60 days" onclick="pick(this)"><span class="p">&#8377;299</span><b>Full region</b><div class="sub">Forever &middot; all routes &middot; free updates</div></div>
+</div>
+<div style="margin-top:auto;padding:18px;position:relative;z-index:2"><span class="chip a">&#10003; Home region already free</span><span class="chip" onclick="toast('Checking your purchases...')">Restore purchases</span><button class="btn" onclick="unlock()">Unlock &amp; download</button></div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+</div>
+<p class="note">Sample prices and data for illustration. Items tagged Phase 2/3 are previews of later phases. Tap the tabs above or the buttons inside the phone to walk through the flow.</p>
+
+<script>
+var names=["Plan","Prepare","Ready","Ride","Unlock"],cur=0,timer=null;
+var items=[["Map corridor","26 MB"],["Routing slice","6 MB"],["Stops & search","2 MB"],["Voice pack","check"],["Ride license","sign"]];
+var nav=document.getElementById("nav");
+names.forEach(function(n,i){var b=document.createElement("button");b.textContent=(i+1)+" "+n;b.onclick=function(){show(i)};b.setAttribute("aria-pressed","false");nav.appendChild(b)});
+function show(i){
+  cur=i;clearInterval(timer);
+  document.querySelectorAll(".scr").forEach(function(s){s.classList.toggle("on",+s.dataset.s===i)});
+  nav.querySelectorAll("button").forEach(function(b,k){b.classList.toggle("on",k===i);b.setAttribute("aria-pressed",k===i)});
+  if(i===1)run();
+}
+var tt;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2000)}
+function keep(el){var on=el.classList.toggle("on");el.setAttribute("aria-pressed",on);toast(on?"Route kept. Won't be auto-cleaned":"Route unpinned")}
+function unlock(){var p=document.querySelector(".plan.sel");document.getElementById("lic").textContent=p.dataset.d;show(1)}
+function pick(el){document.querySelectorAll(".plan").forEach(function(p){p.classList.remove("sel")});el.classList.add("sel")}
+function run(){
+  var p=0,dl=document.getElementById("dl");
+  timer=setInterval(function(){
+    p+=2;if(p>100)p=100;
+    document.getElementById("arc").style.strokeDashoffset=528-528*p/100;
+    document.getElementById("pct").textContent=p+"%";
+    document.getElementById("mb").textContent=(34*p/100).toFixed(1)+" / 34 MB";
+    var k=Math.floor(p/20);
+    dl.innerHTML=items.map(function(it,j){var c=j<k?"done":(j===k?"act":"");return '<div class="row '+c+'"><i>'+(j<k?"&#10003;":"")+'</i>'+it[0]+'<em>'+(j<k?"done":it[1])+'</em></div>'}).join("");
+    if(p>=100){clearInterval(timer);setTimeout(function(){if(cur===1)show(2)},700)}
+  },90);
+}
+show(0);
+</script>
+</body>
+</html>

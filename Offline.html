@@ -1,0 +1,460 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}</style><style>:root{color-scheme:light dark;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}}:root[data-theme="dark"]{color-scheme:dark;--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}:root[data-theme="light"]{color-scheme:light}@media print{:root,:root[data-theme="dark"]{color-scheme:light;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}}body{background:var(--md-bg);color:var(--md-text);max-width:720px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:10px;font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro','Segoe UI',sans-serif;overflow-wrap:break-word}body>:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{margin:6px 0 0;line-height:1.25;font-weight:600;text-wrap:balance}h1{font-size:1.35em}h2{font-size:1.15em;color:var(--md-muted)}h3,h4,h5,h6{font-size:1em}p,ul,ol,blockquote,table,pre,hr{margin:0}strong{font-weight:600}a{color:var(--md-link);text-decoration:none}a:hover{text-decoration:underline}ul,ol{display:flex;flex-direction:column;gap:6px;padding-left:22px}ul{list-style:disc}ol{list-style:decimal}:is(li,td,th)>*+:is(p,ul,ol,blockquote){margin-top:6px}blockquote{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--md-rule);padding-left:10px;color:var(--md-muted)}:not(pre)>code{background:var(--md-fill);padding:1px 3px;border-radius:4px;font:.92em 'SF Mono',ui-monospace,Menlo,Consolas,monospace}a>code{background:none;color:inherit}pre{background:var(--md-fill);padding:10px 12px;border-radius:6px;overflow-x:auto;font:12px/1.5 'SF Mono',ui-monospace,Menlo,Consolas,monospace;margin-block:4px}pre code{background:none;padding:0;font:inherit}table{width:100%;border-collapse:separate;border-spacing:2px;font:inherit}th,td{padding:6px 8px;border-radius:3px;text-align:left;vertical-align:top}th{background:var(--md-fill-strong);font-weight:600}td{background:var(--md-fill)}:is(th,td) :not(pre)>code{background:transparent}hr{border:0;border-top:1px solid var(--md-rule-strong);margin-block:10px}img{max-width:100%;height:auto;border-radius:4px}</style>
+</head><body>
+<h1>Offline Route Packs: Spec and Phase 1 Backlog</h1>
+<p><strong>Assumptions:</strong> 2 mobile engineers (M1, M2), 1 backend (B), 1 designer (D), part-time QA (Q). MapLibre Native on Android and iOS. Estimates in ideal days.</p>
+<hr>
+<h2>Part A: Feature specs with acceptance criteria</h2>
+<h3>F1. Corridor pack builder (backend)</h3>
+<p>Builds one pack per route from the polyline.</p>
+<ul>
+<li>Buffers: ±5 km for the map (one PMTiles file, z6-14, measured at about 0.5 to 2 MB for a 30 to 150 km route and 4 to 9 MB for a district), ±10 km for the routing slice only.</li>
+<li>Vector tiles capped at z14; the client overzooms.</li>
+<li>Output: PMTiles file, routing slice, POI SQLite, <code>manifest.json</code>.</li>
+</ul>
+<p><strong>Acceptance criteria</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Pack for a 150 km route builds in under 60 s.</li>
+<li><input disabled="" type="checkbox"> Manifest lists every file with size, SHA-256, version, tile-coverage stats, and expiry.</li>
+<li><input disabled="" type="checkbox"> Identical route hash returns the cached pack with no rebuild.</li>
+<li><input disabled="" type="checkbox"> Every tile along the polyline at z≤14 exists in the pack (automated check).</li>
+</ul>
+<h3>F2. Size estimate</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Estimate shown on the overview screen comes from the manifest or a tile-count calculation, never a fixed number.</li>
+<li><input disabled="" type="checkbox"> Estimate is within ±10% of the final downloaded size on 5 test routes, including one near a town.</li>
+</ul>
+<h3>F3. Resumable background download</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Download continues when the app is backgrounded (WorkManager / background URLSession).</li>
+<li><input disabled="" type="checkbox"> Killing the app or losing network resumes from the last verified chunk, not from zero.</li>
+<li><input disabled="" type="checkbox"> Each file is checksum-verified; a corrupt file is re-fetched automatically.</li>
+<li><input disabled="" type="checkbox"> Free-space check runs first; if short, the message states the size needed and links to &quot;Clear completed packs&quot;.</li>
+<li><input disabled="" type="checkbox"> Success rate ≥ 98% across the throttled-network test matrix.</li>
+</ul>
+<h3>F4. Pack state machine and &quot;Offline Ready&quot; badge</h3>
+<p>States: <code>NOT_DOWNLOADED → QUEUED → DOWNLOADING → VERIFYING → READY</code>, plus <code>PAUSED/FAILED</code>, <code>STALE</code>, <code>EXPIRED</code>.</p>
+<ul>
+<li><input disabled="" type="checkbox"> READY is set only if all checksums pass <strong>and</strong> 100% of polyline tiles are present.</li>
+<li><input disabled="" type="checkbox"> If coverage is incomplete, the UI shows the specific problem (e.g. &quot;Map covers 94%&quot;) with a Retry button.</li>
+<li><input disabled="" type="checkbox"> State survives app restart and phone reboot.</li>
+</ul>
+<h3>F5. Cache-first map rendering</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Local pack is queried before any network call.</li>
+<li><input disabled="" type="checkbox"> In airplane mode, the full route renders with zero blank tiles and zero error dialogs.</li>
+<li><input disabled="" type="checkbox"> No &quot;Offline mode&quot; toggle exists; only a small passive offline icon.</li>
+<li><input disabled="" type="checkbox"> Pan/zoom holds 60 fps on a mid-range reference device.</li>
+</ul>
+<h3>F6. Entitlement and licensing</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Planning, previewing, and editing routes are always free.</li>
+<li><input disabled="" type="checkbox"> The paywall appears only at &quot;Get route ready&quot;, never at Start Navigation.</li>
+<li><input disabled="" type="checkbox"> Home region is granted free on signup.</li>
+<li><input disabled="" type="checkbox"> Server issues a signed JWT (user, regions or pass, expiry 30-90 days); the client verifies it locally.</li>
+<li><input disabled="" type="checkbox"> <strong>No network entitlement call is made during navigation</strong> (verified by a network trace in QA).</li>
+<li><input disabled="" type="checkbox"> Expired token: an in-progress ride finishes; renewal is required only at the next start, and happens silently on Wi-Fi where possible.</li>
+<li><input disabled="" type="checkbox"> Restore Purchases works on a fresh install.</li>
+</ul>
+<h3>F7. Wi-Fi prompt and reminders</h3>
+<ul>
+<li><input disabled="" type="checkbox"> When a route is created or favorited on Wi-Fi, a banner offers the download with the exact size.</li>
+<li><input disabled="" type="checkbox"> If a planned ride is not READY, a reminder notification fires the evening before or the morning of.</li>
+<li><input disabled="" type="checkbox"> The rider can dismiss the prompt permanently per route.</li>
+</ul>
+<h3>F8. Storage management</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Settings shows total pack storage and per-pack size.</li>
+<li><input disabled="" type="checkbox"> &quot;Clear completed packs&quot; removes only completed rides, never pinned or in-progress ones.</li>
+<li><input disabled="" type="checkbox"> Auto-cleanup removes packs N days after the ride unless pinned.</li>
+</ul>
+<h3>F9. Border warning and grace zone (Phase 2)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Route overview flags any unowned region crossing before download.</li>
+<li><input disabled="" type="checkbox"> Rider can ride up to 5 km into an unowned region with no prompt.</li>
+<li><input disabled="" type="checkbox"> Any prompt appears only when stopped, never during active guidance.</li>
+</ul>
+<h3>F10. Rejoin-route recovery (Phase 2)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> When off-route, the primary option is &quot;Rejoin route&quot; (nearest point ahead on the planned line).</li>
+<li><input disabled="" type="checkbox"> Secondary option &quot;Re-route&quot; uses Valhalla on the local slice with no network.</li>
+<li><input disabled="" type="checkbox"> Recovery works in airplane mode on the test corridor.</li>
+</ul>
+<h3>F11. Offline POIs and fuel warning (Phase 2)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Fuel, food, medical, ATM, and mechanic POIs are searchable offline along the corridor.</li>
+<li><input disabled="" type="checkbox"> Warning appears on the overview if any gap between fuel stops exceeds the rider's configured range.</li>
+<li><input disabled="" type="checkbox"> Alert fires in-ride ahead of a long fuel gap.</li>
+</ul>
+<h3>F12. Voice</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Prep step detects whether an offline TTS voice is installed and prompts the download if not.</li>
+<li><input disabled="" type="checkbox"> Pre-rendered prompts play for core maneuvers if TTS is unavailable.</li>
+<li><input disabled="" type="checkbox"> Prompts are repeated or louder at high speed; Bluetooth helmet audio is tested on 2 headsets.</li>
+</ul>
+<h3>F13. Staleness and refresh (Phase 2)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Pack shows &quot;Downloaded X days ago&quot; and turns STALE after 30 days.</li>
+<li><input disabled="" type="checkbox"> Auto-refresh on Wi-Fi downloads only changed tiles where possible.</li>
+</ul>
+<h3>F14. Ride recording and sync (Phase 2)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Rides record fully offline and upload when signal returns, with no duplicates.</li>
+<li><input disabled="" type="checkbox"> Recording resumes after app kill or reboot.</li>
+</ul>
+<h3>Phase 3 features (criteria to be written at kickoff)</h3>
+<p>Day/trip passes, group pack sharing, offline SOS and last-seen, dead-zone prediction, rolling prefetch, battery and thermal tuning.</p>
+<hr>
+<h2>Part B: Phase 1 ticket backlog (weeks 3-10)</h2>
+<h3>Epic 1: Backend pack pipeline (owner B)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ticket</th>
+<th>Est</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BE-1</td>
+<td>Route polyline to tiered buffer polygons (JTS/Turf)</td>
+<td>3</td>
+<td>none</td>
+</tr>
+<tr>
+<td>BE-2</td>
+<td><code>pmtiles extract</code> wrapper, z≤14, per-route output</td>
+<td>4</td>
+<td>BE-1</td>
+</tr>
+<tr>
+<td>BE-3</td>
+<td>Valhalla routing-slice extract for ±10 km buffer</td>
+<td>5</td>
+<td>BE-1</td>
+</tr>
+<tr>
+<td>BE-4</td>
+<td>POI subset builder to SQLite FTS</td>
+<td>3</td>
+<td>BE-1</td>
+</tr>
+<tr>
+<td>BE-5</td>
+<td>Manifest generator (sizes, SHA-256, coverage stats, expiry)</td>
+<td>3</td>
+<td>BE-2, BE-3, BE-4</td>
+</tr>
+<tr>
+<td>BE-6</td>
+<td>CDN upload with route-hash caching and range-request support</td>
+<td>3</td>
+<td>BE-5</td>
+</tr>
+<tr>
+<td>BE-7</td>
+<td>Size-estimate endpoint</td>
+<td>2</td>
+<td>BE-5</td>
+</tr>
+<tr>
+<td>BE-8</td>
+<td>Entitlement API (regions, home-region grant, purchases)</td>
+<td>5</td>
+<td>none</td>
+</tr>
+<tr>
+<td>BE-9</td>
+<td>JWT issue/renew endpoint plus key management and rotation</td>
+<td>3</td>
+<td>BE-8</td>
+</tr>
+<tr>
+<td>BE-10</td>
+<td>Coverage verification test (every polyline tile present)</td>
+<td>2</td>
+<td>BE-2</td>
+</tr>
+</tbody>
+</table>
+<h3>Epic 2: Client download and state (owners M1, M2)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ticket</th>
+<th>Est</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CL-1</td>
+<td>Pack state machine and persistence (survives reboot)</td>
+<td>4</td>
+<td>none</td>
+</tr>
+<tr>
+<td>CL-2</td>
+<td>Resumable chunked background download, Android</td>
+<td>5</td>
+<td>BE-6</td>
+</tr>
+<tr>
+<td>CL-3</td>
+<td>Resumable chunked background download, iOS</td>
+<td>5</td>
+<td>BE-6</td>
+</tr>
+<tr>
+<td>CL-4</td>
+<td>Checksum verification and auto re-fetch</td>
+<td>2</td>
+<td>CL-2, CL-3</td>
+</tr>
+<tr>
+<td>CL-5</td>
+<td>Free-space preflight and low-storage messaging</td>
+<td>2</td>
+<td>CL-1</td>
+</tr>
+<tr>
+<td>CL-6</td>
+<td>Coverage verification and READY gating</td>
+<td>3</td>
+<td>CL-4, BE-10</td>
+</tr>
+</tbody>
+</table>
+<h3>Epic 3: Map and licensing (owners M1, M2)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ticket</th>
+<th>Est</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MP-1</td>
+<td>MapLibre local PMTiles/MBTiles source, cache-first, both platforms</td>
+<td>6</td>
+<td>Phase 0 spike</td>
+</tr>
+<tr>
+<td>MP-2</td>
+<td>Passive offline indicator (no toggle)</td>
+<td>1</td>
+<td>MP-1</td>
+</tr>
+<tr>
+<td>MP-3</td>
+<td>Local JWT verification (public key, signed timestamp, monotonic clock check)</td>
+<td>3</td>
+<td>BE-9</td>
+</tr>
+<tr>
+<td>MP-4</td>
+<td>Guard: block any entitlement network call during navigation</td>
+<td>2</td>
+<td>MP-3</td>
+</tr>
+<tr>
+<td>MP-5</td>
+<td>Silent token renewal on Wi-Fi</td>
+<td>2</td>
+<td>MP-3</td>
+</tr>
+</tbody>
+</table>
+<h3>Epic 4: UX (owners D, then M1/M2)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ticket</th>
+<th>Est</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UX-1</td>
+<td>Design: overview screen, size estimate, &quot;Get route ready&quot;</td>
+<td>4</td>
+<td>none</td>
+</tr>
+<tr>
+<td>UX-2</td>
+<td>Design: download progress, READY, warning, retry states</td>
+<td>3</td>
+<td>UX-1</td>
+</tr>
+<tr>
+<td>UX-3</td>
+<td>Design: paywall at download (regional unlock)</td>
+<td>3</td>
+<td>UX-1</td>
+</tr>
+<tr>
+<td>UX-4</td>
+<td>Build overview and download screens</td>
+<td>5</td>
+<td>UX-2, CL-1</td>
+</tr>
+<tr>
+<td>UX-5</td>
+<td>Build paywall and purchase flow, restore purchases</td>
+<td>5</td>
+<td>UX-3, BE-8</td>
+</tr>
+<tr>
+<td>UX-6</td>
+<td>Wi-Fi prompt banner, reminder notification, per-route permanent dismiss</td>
+<td>3</td>
+<td>CL-1</td>
+</tr>
+<tr>
+<td>UX-7</td>
+<td>Storage settings and &quot;Clear completed packs&quot;</td>
+<td>3</td>
+<td>CL-1</td>
+</tr>
+<tr>
+<td>UX-8</td>
+<td>Voice prep step: detect offline TTS voice, prompt download, pre-rendered core prompts fallback</td>
+<td>4</td>
+<td>CL-1</td>
+</tr>
+<tr>
+<td>UX-9</td>
+<td>Pin route and auto-cleanup N days after ride</td>
+<td>2</td>
+<td>UX-7</td>
+</tr>
+</tbody>
+</table>
+<h3>Epic 5: QA (owner Q)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ticket</th>
+<th>Est</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QA-1</td>
+<td>Select 3 test routes (one near a town, one remote, one long)</td>
+<td>1</td>
+<td>none</td>
+</tr>
+<tr>
+<td>QA-2</td>
+<td>Airplane-mode ride test script and blank-tile capture</td>
+<td>3</td>
+<td>MP-1</td>
+</tr>
+<tr>
+<td>QA-3</td>
+<td>Throttled-network and kill-mid-download test matrix</td>
+<td>3</td>
+<td>CL-2, CL-3</td>
+</tr>
+<tr>
+<td>QA-4</td>
+<td>Network-trace check: zero entitlement calls in navigation</td>
+<td>1</td>
+<td>MP-4</td>
+</tr>
+<tr>
+<td>QA-5</td>
+<td>Aggressive battery-saver OEM devices (background download)</td>
+<td>3</td>
+<td>CL-2</td>
+</tr>
+<tr>
+<td>QA-6</td>
+<td>Voice test: offline TTS and Bluetooth helmet audio on 2 headsets, high-speed prompt volume</td>
+<td>2</td>
+<td>UX-8</td>
+</tr>
+</tbody>
+</table>
+<h3>Epic 6: Compliance (owner B with product/legal)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ticket</th>
+<th>Est</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LG-1</td>
+<td>Map-data licensing and border-depiction review (tile source, attribution, offline redistribution terms)</td>
+<td>2</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<h3>Suggested sprint sequence (2-week sprints)</h3>
+<table>
+<thead>
+<tr>
+<th>Sprint</th>
+<th>Goal</th>
+<th>Tickets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1 (wk 3-4)</td>
+<td>Pipeline skeleton and state model</td>
+<td>BE-1, BE-2, BE-4, CL-1, UX-1, QA-1, LG-1</td>
+</tr>
+<tr>
+<td>S2 (wk 5-6)</td>
+<td>Packs downloadable end to end</td>
+<td>BE-3, BE-5, BE-6, CL-2, CL-3, MP-1, UX-2</td>
+</tr>
+<tr>
+<td>S3 (wk 7-8)</td>
+<td>Verified READY and licensing</td>
+<td>BE-8, BE-9, BE-10, CL-4, CL-5, CL-6, MP-2, UX-3, UX-4, UX-7, UX-8</td>
+</tr>
+<tr>
+<td>S4 (wk 9-10)</td>
+<td>Paywall, polish, hardening</td>
+<td>BE-7, MP-3, MP-4, MP-5, UX-5, UX-6, UX-9, QA-2 to QA-6. Run MP-3, MP-4 and QA-4 first in the sprint</td>
+</tr>
+</tbody>
+</table>
+<p>Total estimate: about 115 ideal days across the team (backend 33, client 21, map and licensing 14, UX 32, QA 13, compliance 2), which fits 8 weeks with buffer for review and bug fixing. Backend is the critical path at about 10 days per sprint; S2 runs about 11 days (BE-3 to BE-5 to BE-6 is a strict chain), so mobile engineers should take the CDN stub and pack-file mocks. MP-3 depends on BE-9 and QA-4 on MP-4, which keeps the zero-entitlement-call check in S4; schedule it first in the sprint. Until BE-7 ships in S4, UX-4 reads the size from the manifest.</p>
+<h3>Phase 1 exit checklist</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Rider downloads a route on Wi-Fi and rides it in airplane mode with no blank tiles on the route.</li>
+<li><input disabled="" type="checkbox"> Download success rate ≥ 98% in the test matrix; kill-and-resume verified on both platforms.</li>
+<li><input disabled="" type="checkbox"> READY badge appears only with 100% polyline coverage.</li>
+<li><input disabled="" type="checkbox"> Network trace shows zero entitlement calls during navigation.</li>
+<li><input disabled="" type="checkbox"> Paywall appears only at download time.</li>
+<li><input disabled="" type="checkbox"> Map-data licensing and border-depiction review is complete.</li>
+</ul>
+<hr>
+<h2>Open decisions to close before S1</h2>
+<ol>
+<li>Tile schema and source (OpenMapTiles-compatible?) and its license.</li>
+<li>Pricing model: regional unlock, day/trip pass, or both at launch.</li>
+<li>Region boundary definitions (state, district, or custom).</li>
+<li>Pack retention default (N days) and staleness threshold.</li>
+<li>Minimum supported Android/iOS versions.</li>
+</ol>
+
+</body></html>

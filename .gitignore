@@ -1,0 +1,12 @@
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Large local routing datasets and generated tiles; keep only the service config in git.
+valhalla/custom_files/*
+!valhalla/custom_files/valhalla.json
+
+# Logs
+*.log

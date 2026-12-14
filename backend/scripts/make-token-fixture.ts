@@ -1,0 +1,22 @@
+import { writeFileSync } from "node:fs";
+import { EntitlementStore, KeyRing, issueToken } from "../src/index.js";
+
+const now = Date.UTC(2027, 0, 1);
+const store = new EntitlementStore();
+store.grantHome("u1", "malappuram");
+store.purchase("u1", "nilgiris", "trip", now);
+const ring = KeyRing.generate("k1");
+const token = issueToken("u1", store, ring, 60, now);
+const renewedAt = now + 55 * 864e5;
+const renewedToken = issueToken("u1", store, ring, 60, renewedAt);
+const homeOnly = new EntitlementStore();
+homeOnly.grantHome("u1", "malappuram");
+const tokenHomeOnly = issueToken("u1", homeOnly, ring, 60, now);
+const withNilgiris = new EntitlementStore();
+withNilgiris.grantHome("u1", "malappuram");
+withNilgiris.purchase("u1", "nilgiris", "region", now);
+const tokenWithNilgiris = issueToken("u1", withNilgiris, ring, 60, now + 3600_000);
+const rotated = KeyRing.generate("k2");
+const fixture = { nowMs: now, token, renewedToken, tokenHomeOnly, tokenWithNilgiris, jwks: ring.publicKeys(), otherJwks: rotated.publicKeys() };
+writeFileSync("../mobile/test/fixtures/token.json", JSON.stringify(fixture, null, 2));
+console.log(token.split(".")[1], Buffer.from(token.split(".")[1], "base64url").toString());
